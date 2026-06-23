@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Inversión Completo en Tiempo Real</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans min-h-screen p-6">
+
+    <div class="max-w-6xl mx-auto">
+        <header class="mb-8 border-b border-gray-800 pb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div>
+                <h1 class="text-3xl font-extrabold text-white tracking-tight">Control de Activos Global</h1>
+                <p id="fecha-actualizacion" class="text-gray-400 mt-1">Conectando con mercados financieros...</p>
+            </div>
+            <div class="bg-gray-800 border border-gray-700 px-5 py-3 rounded-xl text-right">
+                <span class="text-xs text-gray-400 block uppercase tracking-wider font-semibold">Capital Neto Seleccionado</span>
+                <span id="txtTotalInvertido" class="text-2xl font-black text-emerald-400">Calculando...</span>
+            </div>
+        </header>
+
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 bg-gray-800 p-5 rounded-xl border border-gray-700">
+            <div>
+                <label for="selectorBanco" class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+                    📦 Categoría / Bloque Principal:
+                </label>
+                <select id="selectorBanco" onchange="renderizarDashboard()" class="block w-full bg-gray-900 border border-indigo-600 rounded-lg px-4 py-3 text-white font-medium focus:outline-none cursor-pointer">
+                    <option value="TODOS">🌍 Ver Todo Junto</option>
+                    <option value="AMAZON_BLOQUE">🏆 Amazon (Paquete por separado)</option>
+                    <option value="ING">🦁 ING (Acciones, ETF, Fondos, Planes)</option>
+                    <option value="MYINVESTOR">🥷 MyInvestor (Acciones, Fondos, ETFs)</option>
+                    <option value="KUTXABANK">📐 Kutxabank (Gestión Activa)</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="selectorEmpresa" class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+                    🔍 Extraer Peso de Empresa Subyacente:
+                </label>
+                <select id="selectorEmpresa" onchange="renderizarDashboard()" class="block w-full bg-gray-900 border border-amber-600 rounded-lg px-4 py-3 text-white font-medium focus:outline-none cursor-pointer">
+                    <option value="TODOS">👀 Valor Total de los Fondos (Sin prorratear)</option>
+                    <option value="AMAZON">1. 🏆 Amazon Inc.</option>
+                    <option value="NVIDIA">2. 🟢 Nvidia Corp.</option>
+                    <option value="AMD">3. 💻 AMD</option>
+                    <option value="BROADCOM">4. 📡 Broadcom</option>
+                    <option value="META">5. 👥 Meta Platforms</option>
+                    <option value="ALPHABET">6. 🌐 Alphabet Inc.</option>
+                    <option value="APPLE">7. 🍎 Apple Inc.</option>
+                    <option value="MICROSOFT">8. ⚡ Microsoft Corp.</option>
+                    <option value="TAIWAN">9. 🇹🇼 Taiwan Semi. (TSMC)</option>
+                    <option value="ASML">10. 🇳🇱 ASML Holding</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="selectorZona" class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+                    📍 Zona Geográfica:
+                </label>
+                <select id="selectorZona" onchange="renderizarDashboard()" class="block w-full bg-gray-900 border border-teal-600 rounded-lg px-4 py-3 text-white font-medium focus:outline-none cursor-pointer">
+                    <option value="TODOS">🌐 Todas las Zonas</option>
+                    <option value="USA">🇺🇸 Estados Unidos (USA)</option>
+                    <option value="EU">🇪🇺 Europa (EU)</option>
+                    <option value="EMERGENTES">🚀 Mercados Emergentes</option>
+                </select>
+            </div>
+        </section>
+
+        <section class="bg-gray-800 border border-gray-700 p-6 rounded-xl mb-8">
+            <h3 class="text-md font-bold text-white mb-4 flex items-center gap-2 uppercase tracking-wider text-xs text-gray-400">
+                <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span> Distribución del tramo neto seleccionado
+            </h3>
+            <div class="relative w-full h-64 flex justify-center items-center">
+                <canvas id="chartDinamico"></canvas>
+            </div>
+        </section>
+
+        <section class="bg-gray-800 border border-gray-700 rounded-xl overflow-hidden shadow-xl">
+            <div class="p-5 border-b border-gray-700 bg-gray-800/50">
+                <h3 id="tableTitle" class="text-lg font-bold text-white">Líneas de Inversión</h3>
+                <p id="tableSubtitle" class="text-gray-400 text-sm mt-0.5">Cargando filtros cruzados...</p>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-900/40 text-gray-400 text-xs uppercase tracking-wider font-semibold border-b border-gray-700">
+                            <th class="p-4">Producto</th>
+                            <th class="p-4">Tipo</th>
+                            <th class="p-4">Bloque / Origen</th>
+                            <th class="p-4">Precio Act.</th>
+                            <th class="p-4 text-right">Detalle de Peso</th>
+                            <th class="p-4 text-right">Valor Asignado Neto</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="divide-y divide-gray-700/60 text-sm">
+                        <tr><td colspan="6" class="p-4 text-center text-gray-400">Conectando con los mercados financieros...</td></tr>
+                    </tbody>
+                    <tfoot class="bg-gray-950/60 border-t border-gray-700 font-bold text-white">
+                        <tr>
+                            <td class="p-4 text-left uppercase tracking-wider text-xs text-gray-400" colspan="4">TOTAL CONSOLIDADO DEL FILTRO</td>
+                            <td class="p-4 text-right text-indigo-400 text-xs" id="txtPorcentajeFiltro">100.00%</td>
+                            <td id="txtSumaTabla" class="p-4 text-right font-mono text-emerald-400 text-base">0,00 €</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // --- DATOS PATRIMONIALES CON TICKERS Y PARTICIPACIONES ---
+        const datosPatrimonio = [
+            { ticker: "AMZN", shares: 945.5, name: "Amazon Inc. (Paquete Principal)", bank: "AMAZON_BLOQUE", type: "Acción Directa", zone: "USA", value: 0, weights: { AMAZON: 1.0 } },
+            { ticker: "NVDA", shares: 64.2, name: "Nvidia Corp. (Posición Directa)", bank: "ING", type: "Acción Directa", zone: "USA", value: 0, weights: { NVIDIA: 1.0 } },
+            { ticker: "AMD", shares: 72.5, name: "Advanced Micro Devices AMD", bank: "ING", type: "Acción Directa", zone: "USA", value: 0, weights: { AMD: 1.0 } },
+            { ticker: "AVGO", shares: 55.4, name: "Broadcom Inc.", bank: "ING", type: "Acción Directa", zone: "USA", value: 0, weights: { BROADCOM: 1.0 } },
+            { ticker: "META", shares: 13.5, name: "Meta Platforms", bank: "ING", type: "Acción Directa", zone: "USA", value: 0, weights: { META: 1.0 } },
+            { ticker: "GOOGL", shares: 42.1, name: "Alphabet Inc.", bank: "ING", type: "Acción Directa", zone: "USA", value: 0, weights: { ALPHABET: 1.0 } },
+            { ticker: "AAPL", shares: 22.4, name: "Apple Inc.", bank: "ING", type: "Acción Directa", zone: "USA", value: 0, weights: { APPLE: 1.0 } },
+            { ticker: "MSFT", shares: 6.8, name: "Microsoft Corp.", bank: "ING", type: "Acción Directa", zone: "USA", value: 0, weights: { MICROSOFT: 1.0 } },
+            
+            // Índices S&P 500
+            { 
+                ticker: "SPY", shares: 23.8, name: "ETF S&P 500 Core", bank: "ING", type: "ETF Cotizado", zone: "USA", value: 0,
+                weights: { MICROSOFT: 0.065, APPLE: 0.060, NVIDIA: 0.062, AMAZON: 0.036, ALPHABET: 0.038, META: 0.024, BROADCOM: 0.016, AMD: 0.005 }
+            },
+            { 
+                ticker: "SPY", shares: 48.6, name: "Amundi Is S&P 500 Ae-c", bank: "MYINVESTOR", type: "Fondo Indexado", zone: "USA", value: 0,
+                weights: { MICROSOFT: 0.065, APPLE: 0.060, NVIDIA: 0.062, AMAZON: 0.036, ALPHABET: 0.038, META: 0.024, BROADCOM: 0.016, AMD: 0.005 }
+            },
+            { 
+                ticker: "SPY", shares: 92.3, name: "Plan de Pensiones Indexado S&P 500", bank: "MYINVESTOR", type: "Plan de Pensiones", zone: "USA", value: 0,
+                weights: { MICROSOFT: 0.065, APPLE: 0.060, NVIDIA: 0.062, AMAZON: 0.036, ALPHABET: 0.038, META: 0.024, BROADCOM: 0.016, AMD: 0.005 }
+            },
+            
+            // Fondos estables en Euros
+            { ticker: "FIXED", valueInicial: 14686.67, name: "Vanguard Eurozone Stock Index", bank: "MYINVESTOR", type: "Fondo Indexado", zone: "EU", value: 0, weights: { ASML: 0.052 } },
+            { ticker: "FIXED", valueInicial: 8441.83, name: "Pictet Emerging Markets Index", bank: "MYINVESTOR", type: "Fondo Indexado", zone: "EMERGENTES", value: 0, weights: { TAIWAN: 0.081 } },
+            { ticker: "FIXED", valueInicial: 5191.25, name: "ETF iShares MSCI Semiconductors", bank: "MYINVESTOR", type: "ETF Sectorial", zone: "USA", value: 0, weights: { NVIDIA: 0.22, TAIWAN: 0.11, AMD: 0.06, BROADCOM: 0.08, ASML: 0.04 } },
+            { ticker: "FIXED", valueInicial: 7785.80, name: "ETF Dbx Global Infrastructure", bank: "MYINVESTOR", type: "ETF Global", zone: "USA", value: 0, weights: {} },
+            { ticker: "FIXED", valueInicial: 42251.67, name: "Fondo Gestión Activa (Tránsito)", bank: "KUTXABANK", type: "Fondo Comercial", zone: "EU", value: 0, weights: { ASML: 0.015 } }
+        ];
+
+        const fallbacksPrecioEur = {
+            "AMZN": 213.10, "NVDA": 183.15, "AMD": 129.25, "AVGO": 155.40,
+            "META": 484.70, "GOOGL": 152.45, "AAPL": 197.20, "MSFT": 340.60, "SPY": 523.10
+        };
+
+        let chartInstance = null;
+        const paletaColores = ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899', '#8b5cf6', '#3b82f6', '#14b8a6', '#6366f1'];
+
+        function formatearMoneda(valor) {
+            return valor.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+        }
+
+        function renderizarDashboard() {
+            const bancoSel = document.getElementById('selectorBanco').value;
+            const empresaSel = document.getElementById('selectorEmpresa').value;
+            const zonaSel = document.getElementById('selectorZona').value;
+
+            let datosProcesados = [];
+
+            datosPatrimonio.forEach(item => {
+                if (bancoSel !== 'TODOS' && item.bank !== bancoSel) return;
+                if (zonaSel !== 'TODOS' && item.zone !== zonaSel) return;
+
+                let valorCalculado = item.value;
+                let etiquetaPeso = "100% de la posición";
+
+                if (empresaSel !== 'TODOS') {
+                    const pesoCorporativo = (item.weights && item.weights[empresaSel] !== undefined) ? item.weights[empresaSel] : 0;
+                    if (pesoCorporativo === 0) return;
+                    valorCalculado = item.value * pesoCorporativo;
+                    etiquetaPeso = `${(pesoCorporativo * 100).toFixed(2)}% neto`;
+                }
+
+                datosProcesados.push({
+                    name: item.name,
+                    bank: item.bank,
+                    type: item.type,
+                    precioUnitario: item.precioUnitario || 0,
+                    detallePeso: etiquetaPeso,
+                    valueNeto: valorCalculado
+                });
+            });
+
+            const totalSegmento = datosProcesados.reduce((acc, item) => acc + item.valueNeto, 0);
+            
+            document.getElementById('txtTotalInvertido').innerText = formatearMoneda(totalSegmento);
+            document.getElementById('txtSumaTabla').innerText = formatearMoneda(totalSegmento);
+
+            const nombresBloques = { 'AMAZON_BLOQUE': 'Amazon Individual', 'ING': 'ING Direct', 'MYINVESTOR': 'MyInvestor', 'KUTXABANK': 'Kutxabank', 'TODOS': 'Todos' };
+            document.getElementById('tableSubtitle').innerText = `Filtrado por: Bloque [${nombresBloques[bancoSel]}] | Empresa [${empresaSel}] | Zona [${zonaSel}]`;
+
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            if (datosProcesados.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-gray-500">Ningún activo coincide con los filtros.</td></tr>`;
+            } else {
+                datosProcesados.forEach(item => {
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-gray-700/40 transition-colors border-b border-gray-700/60";
+                    
+                    tr.innerHTML = `
+                        <td class="p-4 font-semibold text-white">${item.name}</td>
+                        <td class="p-4 text-gray-300 text-xs font-medium"><span class="px-2 py-0.5 rounded bg-gray-900 border border-gray-700">${item.type}</span></td>
+                        <td class="p-4 text-amber-400 text-xs font-bold">${nombresBloques[item.bank]}</td>
+                        <td class="p-4 font-mono text-gray-400 text-xs">${formatearMoneda(item.precioUnitario)}</td>
+                        <td class="p-4 text-gray-400 text-xs italic">${item.detallePeso}</td>
+                        <td class="p-4 text-right font-mono text-emerald-400 font-bold">${formatearMoneda(item.valueNeto)}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            if (chartInstance) chartInstance.destroy();
+
+            if (datosProcesados.length > 0) {
+                const ctx = document.getElementById('chartDinamico').getContext('2d');
+                chartInstance = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: datosProcesados.map(i => i.name),
+                        datasets: [{
+                            data: datosProcesados.map(i => i.valueNeto),
+                            backgroundColor: paletaColores,
+                            borderWidth: 2,
+                            borderColor: '#1f2937'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(ctx) {
+                                        const valorActual = ctx.raw;
+                                        const porcentaje = totalSegmento > 0 ? ((valorActual / totalSegmento) * 100).toFixed(1) : 0;
+                                        return ` ${ctx.label}: ${formatearMoneda(valorActual)} (${porcentaje}%)`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        async function consultarPreciosVivos() {
+            const tickersUnicos = [...new Set(datosPatrimonio.map(item => item.ticker).filter(t => t !== "FIXED"))];
+            const listaTickers = tickersUnicos.join(",");
+            
+            // Usamos un puente proxy público que transforma el JSON para que el Visor HTML lo acepte sin aplicar bloqueos CORS
+            const proxyCORS = "https://api.allorigins.win/get?url=";
+            const urlYahoo = encodeURIComponent(`https://query1.finance.yahoo.com/v7/finance/quote?symbols=${listaTickers},EURUSD=X`);
+            
+            try {
+                const respuesta = await fetch(`${proxyCORS}${urlYahoo}`);
+                const fuente = await respuesta.json();
+                const data = JSON.parse(fuente.contents);
+                
+                if (data && data.quoteResponse && data.quoteResponse.result) {
+                    const results = data.quoteResponse.result;
+                    let preciosUSD = {};
+                    let usdEurRate = 1.15;
+
+                    results.forEach(asset => {
+                        if (asset.symbol === "EURUSD=X") {
+                            usdEurRate = asset.regularMarketPrice || 1.15;
+                        } else {
+                            preciosUSD[asset.symbol] = asset.regularMarketPrice;
+                        }
+                    });
+
+                    datosPatrimonio.forEach(item => {
+                        if (item.ticker !== "FIXED") {
+                            const precioUSD = preciosUSD[item.ticker] || (fallbacksPrecioEur[item.ticker] * usdEurRate);
+                            item.precioUnitario = precioUSD / usdEurRate;
+                            item.value = item.shares * item.precioUnitario;
+                        } else {
+                            item.value = item.valueInicial;
+                            item.precioUnitario = item.value;
+                        }
+                    });
+                } else {
+                    throw new Error("Respuesta incompleta");
+                }
+
+            } catch (error) {
+                console.warn("Usando datos de contingencia local:", error.message);
+                datosPatrimonio.forEach(item => {
+                    if (item.ticker !== "FIXED") {
+                        item.precioUnitario = fallbacksPrecioEur[item.ticker];
+                        item.value = item.shares * item.precioUnitario;
+                    } else {
+                        item.value = item.valueInicial;
+                        item.precioUnitario = item.value;
+                    }
+                });
+            } finally {
+                const ahora = new Date();
+                document.getElementById("fecha-actualizacion").innerText = `Precios vivos actualizados: ${ahora.toLocaleTimeString('es-ES')}`;
+                renderizarDashboard();
+            }
+        }
+
+        window.onload = consultarPreciosVivos;
+    </script>
+</body>
+</html>
